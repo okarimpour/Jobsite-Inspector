@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jobsite Inspector — Samsara</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --o:#0369EA;--n:#00263E;--b:#0369EA;
+  --red:#C0392B;--amber:#B7791F;--grn:#2E7D46;
+  --border:#E4E7EA;--bg:#F7F9FA;--white:#FFF;
+  --t1:#00263E;--t2:#515151;--t3:#8A9197;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--t1);height:100vh;overflow:hidden;font-size:13px}
+
+/* HEADER */
+.hdr{background:var(--n);height:52px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:300}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-icon{width:28px;height:28px;background:var(--o);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.brand-icon svg{width:14px;height:14px;fill:#fff}
+.brand-name{font-size:14px;font-weight:700;color:#fff;letter-spacing:.1px}
+.brand-pill{font-size:10px;color:rgba(255,255,255,.55);background:rgba(255,255,255,.10);padding:2px 7px;border-radius:20px;font-weight:600;letter-spacing:.3px}
+.hdr-right{display:flex;align-items:center;gap:12px}
+.hdr-date{font-size:11px;color:rgba(255,255,255,.45)}
+.nav{display:flex;gap:1px}
+.nb{background:none;border:none;font-family:var(--font);font-size:12px;font-weight:500;color:rgba(255,255,255,.55);padding:6px 11px;border-radius:5px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:.15s}
+.nb:hover{background:rgba(255,255,255,.08);color:#fff}
+.nb.active{background:rgba(255,255,255,.12);color:#fff}
+.badge{background:var(--o);color:#fff;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* VIEWS */
+.view{display:none}
+.view.active{display:flex;flex-direction:column;height:calc(100vh - 52px)}
+.pad{padding:20px;overflow-y:auto;height:calc(100vh - 52px)}
+.pad.active{display:block}
+.pad{display:none}
+
+/* NOTIFICATION BANNER */
+.notif{display:flex;align-items:center;gap:11px;background:#FFF4F0;border-bottom:1px solid #FBD3C4;padding:9px 16px;flex-shrink:0}
+.notif-dot{width:8px;height:8px;border-radius:50%;background:var(--o);box-shadow:0 0 0 4px rgba(240,90,40,.18);flex-shrink:0}
+.notif-txt{font-size:12px;color:#7C2D12;font-weight:500}
+.notif-txt b{font-weight:700}
+.notif-x{margin-left:auto;background:none;border:none;color:#B45309;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:4px}
+.notif-x:hover{background:#FBD3C4}
+
+/* QUEUE */
+.queue-layout{display:grid;grid-template-columns:380px 1fr;flex:1;overflow:hidden}
+.q-list-col{background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.q-list-hdr{padding:13px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.q-list-title{font-size:15px;font-weight:700;margin-bottom:3px}
+.q-list-sub{font-size:11px;color:var(--t2)}
+.q-progress{display:flex;align-items:center;gap:8px;margin-top:10px}
+.q-prog-bar{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.q-prog-fill{height:100%;background:var(--grn);border-radius:2px;transition:width .4s ease;width:0}
+.q-prog-label{font-size:10px;font-weight:600;color:var(--t2);white-space:nowrap}
+.q-filters{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.qf{background:none;border:1.5px solid var(--border);border-radius:5px;font-size:11px;font-weight:600;color:var(--t2);padding:4px 9px;cursor:pointer;font-family:var(--font);transition:.15s}
+.qf:hover:not(.active){border-color:#9CA3AF;color:var(--t1)}
+.qf.active{background:var(--n);border-color:var(--n);color:#fff}
+.q-list-scroll{flex:1;overflow-y:auto}
+.q-list-scroll::-webkit-scrollbar{width:5px}
+.q-list-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* EVENT ROW */
+.evt-row{display:flex;cursor:pointer;border-bottom:1px solid var(--border);transition:.1s;border-left:3px solid transparent}
+.evt-row:hover{background:#FAFAFA}
+.evt-row.selected{background:#FFF8F5;border-left-color:var(--o)}
+.evt-row.confirmed{background:#F0FDF4}
+.evt-row.dismissed{opacity:.5}
+.er-sev{width:30px;flex-shrink:0;display:flex;align-items:flex-start;justify-content:center;padding-top:14px}
+.er-sev-dot{width:9px;height:9px;border-radius:50%}
+.er-body{flex:1;min-width:0;padding:11px 12px 11px 0}
+.er-top{display:flex;align-items:flex-start;gap:7px;margin-bottom:4px}
+.er-name{font-size:12px;font-weight:600;line-height:1.35;flex:1;min-width:0}
+.er-conf{font-size:10px;font-weight:700;flex-shrink:0;color:var(--t3)}
+.er-meta{font-size:10px;color:var(--t2);display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.er-tags{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.tag{font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.sev-critical{background:#FEE2E2;color:#991B1B}
+.sev-warning{background:#FEF3C7;color:#92400E}
+.sev-pending{background:#E5E7EB;color:#374151}
+.ph-Setup{background:#EFF6FF;color:#1D4ED8}
+.ph-Protocol{background:#F5F3FF;color:#6D28D9}
+.ph-Completion{background:#ECFDF5;color:#047857}
+.tag-ai{background:#FFF1EA;color:#C2410C;display:inline-flex;align-items:center;gap:3px}
+.er-status{font-size:9px;font-weight:700;margin-left:4px}
+
+/* REVIEW PANEL */
+.q-review-col{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.rp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--t3);gap:10px}
+.rp-empty svg{width:40px;height:40px;opacity:.3}
+
+/* PLAYER */
+.player-area{flex-shrink:0;background:#000}
+#vidwrap{position:relative;width:100%;height:382px;background:#000;overflow:hidden}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}
+#boxlayer{position:absolute;pointer-events:none}
+.bbox{position:absolute;border:2px dashed #FF3B30;box-shadow:0 0 0 9999px rgba(0,0,0,0);transition:opacity .25s}
+.bbox.sev-critical{border-color:#FF3B30}
+.bbox.sev-warning{border-color:#FFB020}
+.bbox.sev-pending{border-color:#D1D5DB}
+.bbox::after{content:"";position:absolute;inset:0;background:currentColor;opacity:.10}
+.bbox.sev-critical{color:#FF3B30}.bbox.sev-warning{color:#FFB020}.bbox.sev-pending{color:#cbd5e1}
+.bbox.playing{opacity:.4}
+.bbox-lbl{position:absolute;top:-19px;left:-2px;font:700 10px/1 var(--font);letter-spacing:.3px;color:#fff;padding:3px 6px;border-radius:3px;white-space:nowrap}
+.bbox.sev-critical .bbox-lbl{background:#FF3B30}.bbox.sev-warning .bbox-lbl{background:#C77700}.bbox.sev-pending .bbox-lbl{background:#475569}
+/* dashcam HUD */
+.hud{position:absolute;inset:0;pointer-events:none;font-family:'SFMono-Regular',Menlo,monospace}
+.hud-tl{position:absolute;top:9px;left:10px;display:flex;align-items:center;gap:6px;font-size:10px;color:rgba(255,255,255,.92);text-shadow:0 1px 3px #000}
+.rec-dot{width:8px;height:8px;border-radius:50%;background:#FF3B30;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.hud-tr{position:absolute;top:9px;right:10px;font-size:9px;font-weight:700;letter-spacing:.5px;color:#fff;background:rgba(240,90,40,.85);padding:3px 7px;border-radius:4px}
+.hud-bl{position:absolute;bottom:9px;left:10px;font-size:9px;color:rgba(255,255,255,.6);text-shadow:0 1px 3px #000}
+#vidfallback{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9CA3AF;font-size:12px;text-align:center;padding:20px}
+#vidwrap.err #vidfallback{display:flex}
+/* controls */
+.pctrls{background:#0C0C0C;display:flex;align-items:center;gap:10px;padding:8px 12px}
+.pbtn{background:none;border:none;cursor:pointer;color:#fff;padding:2px;display:flex;border-radius:3px}
+.pbtn:hover{background:rgba(255,255,255,.12)}
+.pbtn svg{width:16px;height:16px;fill:#fff}
+.ptl{flex:1;position:relative;height:16px;display:flex;align-items:center;cursor:pointer}
+.ptl-track{position:absolute;left:0;right:0;height:3px;background:rgba(255,255,255,.16);border-radius:2px}
+.ptl-fill{height:100%;background:var(--o);border-radius:2px;width:0}
+.ptl-mark{position:absolute;top:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;border:1.5px solid #fff}
+.ptl-mark.critical{background:#FF3B30}.ptl-mark.warning{background:#FFB020}.ptl-mark.pending{background:#cbd5e1}
+.ptl-time{font-size:10px;color:rgba(255,255,255,.55);font-family:monospace;min-width:74px;text-align:right}
+
+/* DETAIL */
+.rp-detail{flex:1;overflow-y:auto;padding:14px}
+.rp-detail::-webkit-scrollbar{width:5px}.rp-detail::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.card-evt{background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:14px;margin-bottom:11px}
+.ce-name{font-size:14px;font-weight:700;margin-bottom:8px;line-height:1.3}
+.ce-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px;align-items:center}
+.ai-line{display:flex;align-items:center;gap:8px;background:#FFF7F3;border:1px solid #FBD3C4;border-radius:7px;padding:8px 10px;margin-bottom:11px}
+.ai-conf{font-size:11px;font-weight:700;color:#C2410C}
+.ai-bar{flex:1;height:5px;background:#FBD3C4;border-radius:3px;overflow:hidden}
+.ai-bar-fill{height:100%;background:var(--o);border-radius:3px}
+.ai-note{font-size:10px;color:#9A3412;white-space:nowrap}
+.rd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px}
+.rd-field{background:#F9FAFB;border-radius:7px;padding:9px 11px}
+.rd-field-lbl{font-size:9px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.rd-field-val{font-size:12px;font-weight:600}
+.rd-pts{font-size:20px;font-weight:800;line-height:1}
+.rd-pts-lbl{font-size:9px;color:var(--t3);font-weight:600;text-transform:uppercase;margin-top:2px}
+
+.review-form{background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:14px;margin-bottom:11px}
+.rf-lbl{font-size:11px;font-weight:700;color:var(--t2);margin-bottom:7px}
+.comment-area{width:100%;padding:9px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-family:var(--font);resize:none;height:62px;outline:none}
+.comment-area:focus{border-color:var(--o)}
+.rf-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rfbtn{padding:11px;border-radius:7px;font-size:13px;font-weight:700;font-family:var(--font);cursor:pointer;border:1.5px solid;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+.rfbtn.confirm{background:#F0FDF4;border-color:#86EFAC;color:#15803D}
+.rfbtn.confirm:hover{background:#DCFCE7}
+.rfbtn.dismiss{background:#F9FAFB;border-color:var(--border);color:var(--t2)}
+.rfbtn.dismiss:hover{background:#F3F4F6}
+.flywheel{font-size:10px;color:var(--t3);text-align:center;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:5px}
+
+.reviewed-state{border:1.5px solid var(--border);border-radius:10px;padding:13px;margin-bottom:11px}
+.rs-confirmed{border-color:#86EFAC;background:#F0FDF4}
+.rs-dismissed{background:#F9FAFB}
+.rs-lbl{font-size:13px;font-weight:700;margin-bottom:4px}
+.rs-comment-lbl{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px;font-weight:600}
+.rs-comment{font-size:12px;color:var(--t2);font-style:italic}
+.rs-undo{background:none;border:none;font-size:11px;color:var(--b);cursor:pointer;font-family:var(--font);font-weight:600;padding:4px 0;margin-top:6px}
+.rs-undo:hover{text-decoration:underline}
+.next-btn{width:100%;padding:11px;background:var(--o);color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;font-family:var(--font);cursor:pointer}
+.next-btn:hover{background:#D94E1F}
+.next-btn:disabled{background:#D1D5DB;cursor:not-allowed}
+
+/* DASHBOARD / CREWS */
+.head-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.h-title{font-size:18px;font-weight:800}
+.h-sub{font-size:11px;color:var(--t2);margin-top:2px}
+.btn-pri{background:var(--o);color:#fff;border:none;padding:8px 14px;border-radius:7px;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:14px 16px}
+.kpi-lbl{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.kpi-val{font-size:30px;font-weight:800;line-height:1;margin-bottom:4px}
+.kpi-delta{font-size:11px;font-weight:500}
+.up{color:var(--grn)}.dn{color:var(--red)}.neu{color:var(--t3)}
+.two-col{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin-bottom:16px}
+.card{background:var(--white);border:1.5px solid var(--border);border-radius:10px;overflow:hidden}
+.card-hdr{padding:12px 14px;border-bottom:1px solid var(--border)}
+.card-title{font-size:12px;font-weight:700}
+.card-body{padding:14px}
+.sdr{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.sdr-lbl{font-size:11px;font-weight:600;min-width:76px}
+.sdr-bg{flex:1;height:16px;background:#F3F4F6;border-radius:3px;overflow:hidden}
+.sdr-fill{height:100%;border-radius:3px}
+.sdr-n{font-size:11px;font-weight:700;min-width:18px;text-align:right}
+.feed-row{display:flex;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.feed-row:last-child{border-bottom:none}
+.feed-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.feed-body{flex:1;min-width:0}
+.feed-name{font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-meta{font-size:10px;color:var(--t3)}
+.crew-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.crew-card{background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:15px;cursor:pointer;transition:.18s}
+.crew-card:hover{border-color:var(--o);transform:translateY(-1px);box-shadow:0 3px 12px rgba(240,90,40,.1)}
+.crew-top{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--n);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.crew-score{font-size:26px;font-weight:800;margin-left:auto;line-height:1}
+.crew-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.bar-lbl{font-size:9px;color:var(--t3);font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.bar-val{font-size:12px;font-weight:700;margin-bottom:2px}
+.bar-bg{height:3px;background:#E5E7EB;border-radius:2px}
+.bar-fill{height:100%;border-radius:2px}
+.crew-site{font-size:10px;color:var(--t3);margin-top:9px;padding-top:9px;border-top:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-g{color:#15803D}.sc-a{color:#B45309}.sc-o{color:#C2410C}.sc-r{color:#B91C1C}
+
+/* SCORE RESULT */
+#view-score{max-width:760px;margin:0 auto}
+.done-header{background:var(--white);border:1.5px solid #86EFAC;border-radius:10px;padding:16px;margin-bottom:13px;display:flex;align-items:center;gap:13px}
+.done-header h2{font-size:16px;font-weight:700;color:var(--grn)}
+.done-header p{font-size:12px;color:var(--t2);margin-top:2px}
+.score-card{background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:15px;margin-bottom:10px}
+.sc-top{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.sc-nums{display:flex;align-items:center;gap:10px;margin-left:auto}
+.sc-before{font-size:20px;font-weight:800;color:#D1D5DB}
+.sc-arrow{font-size:15px;color:#D1D5DB}
+.sc-after{font-size:30px;font-weight:800;line-height:1}
+.sc-sub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:11px}
+.sc-sub{background:#F9FAFB;border-radius:8px;padding:10px}
+.sc-sub-lbl{font-size:9px;color:var(--t3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.sc-sub-val{font-size:17px;font-weight:800;margin-bottom:3px}
+.sc-sub-bar{height:3px;background:#E5E7EB;border-radius:2px;margin-bottom:3px}
+.sc-sub-fill{height:100%;border-radius:2px}
+.sc-sub-wt{font-size:9px;color:var(--t3)}
+.formula{background:#F8F9FA;border:1px solid var(--border);border-radius:6px;padding:8px 11px;font-size:10px;color:var(--t2);font-family:monospace;line-height:1.6}
+.sv-actions{display:flex;gap:9px;margin-top:4px}
+.sv-sec{flex:1;padding:10px;background:var(--white);border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer}
+.sv-pri{flex:2;padding:10px;background:var(--o);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer}
+
+/* ===================== SAMSARA RESKIN ===================== */
+.app{display:flex;height:100vh}
+.sidebar{width:218px;flex-shrink:0;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column}
+.side-brand{height:52px;display:flex;align-items:center;gap:9px;padding:0 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:17px;letter-spacing:-.3px;color:var(--n)}
+.side-brand .owl{width:22px;height:22px;flex-shrink:0}
+.side-nav{display:flex;flex-direction:column;gap:2px;padding:12px 10px}
+.nb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;border-radius:7px;padding:9px 11px;font:500 13px/1.1 var(--font);color:#3A4754;cursor:pointer;transition:.12s}
+.nb:hover{background:#F2F4F6;color:var(--n)}
+.nb.active{background:#EAF1FE;color:var(--b);font-weight:600}
+.nb .ni{width:15px;height:15px;flex-shrink:0;opacity:.92}
+.nb .badge{margin-left:auto}
+.badge{background:var(--b);color:#fff;font-size:9px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.side-foot{margin-top:auto;padding:13px 16px;border-top:1px solid var(--border);font-size:10px;font-weight:600;color:var(--t2);line-height:1.5}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:52px;flex-shrink:0;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.tb-title{font-size:14px;font-weight:700;color:var(--n)}
+.tb-right{font-size:11px;color:var(--t3)}
+.content{flex:1;min-height:0;position:relative}
+.view{display:none}
+.view.active{display:flex;flex-direction:column;height:100%}
+.pad{display:none;padding:22px;overflow-y:auto;height:100%}
+.pad.active{display:block}
+
+/* flat, calm cards */
+.kpi,.card,.crew-card,.card-evt,.review-form,.reviewed-state,.score-card,.done-header{border-radius:8px;box-shadow:none}
+.crew-card:hover{border-color:var(--b);transform:none;box-shadow:0 1px 3px rgba(0,38,62,.08)}
+
+/* strip decorative color: neutral phase chips, muted severity */
+.ph-Setup,.ph-Protocol,.ph-Completion{background:#EEF1F3;color:#52606D}
+.sev-critical{background:#FBE9E7;color:#B23A2E}
+.sev-warning{background:#FAF1DD;color:#8A6516}
+.sev-pending{background:#EDEFF2;color:#52606D}
+.tag-ai{background:#EAF1FE;color:var(--b)}
+
+/* primary actions -> Samsara blue, flat */
+.btn-pri,.next-btn,.sv-pri{background:var(--b);border:none}
+.btn-pri:hover,.next-btn:hover,.sv-pri:hover{background:#0257C4}
+.rfbtn.confirm{background:var(--b);border-color:var(--b);color:#fff}
+.rfbtn.confirm:hover{background:#0257C4}
+.rfbtn.dismiss{background:#fff;border-color:var(--border);color:var(--t2)}
+.rfbtn.dismiss:hover{background:#F2F4F6}
+.q-prog-fill{background:var(--b)}
+.qf.active{background:var(--n);border-color:var(--n)}
+.evt-row.selected{background:#F4F8FE;border-left-color:var(--b)}
+.evt-row.confirmed{background:#F3FAF5}
+.comment-area:focus{border-color:var(--b)}
+.rs-undo{color:var(--b)}
+
+/* AI cue -> neutral blue */
+.ai-line{background:#F4F8FE;border-color:#D6E4FB}
+.ai-conf{color:var(--b)}
+.ai-bar{background:#D6E4FB}
+.ai-bar-fill{background:var(--b)}
+.ai-note{color:#5B6B7A}
+.flywheel{color:var(--t3)}
+
+/* notification banner -> subtle */
+.notif{background:#F4F8FE;border-bottom-color:#D6E4FB}
+.notif-dot{background:var(--b);box-shadow:0 0 0 4px rgba(3,105,234,.15)}
+.notif-txt{color:#274156}
+.notif-x{color:#5B6B7A}
+.notif-x:hover{background:#D6E4FB}
+
+/* points field -> neutral (was pink) */
+.card-evt .rd-field[style*="FFF0ED"]{background:#F7F9FA !important}
+
+/* video overlay refinements */
+.player-area{border-bottom:1px solid #0B1722}
+.bbox.sev-critical{border-color:#E11900;color:#E11900}
+.bbox.sev-critical .bbox-lbl{background:#C0392B}
+.hud-tr{background:rgba(3,105,234,.92)}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="side-brand">
+      <svg class="owl" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#00263E"/><circle cx="8.6" cy="10.5" r="3" fill="#fff"/><circle cx="15.4" cy="10.5" r="3" fill="#fff"/><circle cx="8.6" cy="10.7" r="1.3" fill="#00263E"/><circle cx="15.4" cy="10.7" r="1.3" fill="#00263E"/><path d="M9 16.5h6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span>samsara</span>
+    </div>
+    <nav class="side-nav">
+      <button class="nb active" id="nav-queue" onclick="goTo('queue')">
+        <svg class="ni" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3.2h12v2H2zM2 7h12v2H2zM2 10.8h8v2H2z"/></svg>
+        Safety Inbox <span class="badge" id="q-badge">0</span></button>
+      <button class="nb" id="nav-dash" onclick="goTo('dash')">
+        <svg class="ni" viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></svg>
+        Fleet Overview</button>
+      <button class="nb" id="nav-crews" onclick="goTo('crews')">
+        <svg class="ni" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.6" cy="5" r="2.4"/><circle cx="11" cy="5.6" r="2"/><path d="M1.4 13c0-2.1 1.9-3.3 4.2-3.3S9.8 10.9 9.8 13zM10.2 9.9c1.9.1 4 1.1 4 3.1h-3.1c0-1.2-.4-2.3-1.2-3.1z"/></svg>
+        Crews</button>
+    </nav>
+    <div class="side-foot">Jobsite Inspector<br><span style="opacity:.7">MVP · VLM-assisted</span></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-title" id="tb-title">Safety Inbox</div>
+      <div class="tb-right">Day-shift cohort · Tue, Jun 30, 2026</div>
+    </header>
+    <div class="content">
+
+<!-- REVIEW QUEUE -->
+<div class="view" id="view-queue">
+  <div class="notif" id="notif">
+    <span class="notif-dot"></span>
+    <span class="notif-txt" id="notif-txt"><b>End-of-shift review</b> — new jobsite events flagged by the AI Dash Cam.</span>
+    <button class="notif-x" onclick="document.getElementById('notif').style.display='none'">✕</button>
+  </div>
+  <div class="queue-layout">
+    <div class="q-list-col">
+      <div class="q-list-hdr">
+        <div class="q-list-title">Today's Safety Events</div>
+        <div class="q-list-sub" id="q-sub">Loading…</div>
+        <div class="q-progress">
+          <div class="q-prog-bar"><div class="q-prog-fill" id="q-prog-fill"></div></div>
+          <span class="q-prog-label" id="q-prog-label">0 / 0 reviewed</span>
+        </div>
+      </div>
+      <div class="q-filters">
+        <button class="qf active" onclick="setFilter(this,'all')">All</button>
+        <button class="qf" onclick="setFilter(this,'critical')">🔴 Critical</button>
+        <button class="qf" onclick="setFilter(this,'warning')">🟡 Warning</button>
+        <button class="qf" onclick="setFilter(this,'new')">Needs review</button>
+      </div>
+      <div class="q-list-scroll" id="q-list"></div>
+    </div>
+    <div class="q-review-col">
+      <div class="rp-empty" id="rp-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        <p>Select an event to review</p>
+      </div>
+      <div id="rp-content" style="display:none;flex-direction:column;height:100%;overflow:hidden">
+        <div class="player-area">
+          <div id="vidwrap">
+            <video id="vid" muted playsinline preload="metadata"></video>
+            <div class="hud" id="hud"></div>
+            <div id="boxlayer"></div>
+            <div id="vidfallback">⚠️ Clip can't load offline.<span style="font-size:10px">The AI detection region is shown above.</span></div>
+          </div>
+          <div class="pctrls">
+            <button class="pbtn" id="play-btn" onclick="togglePlay()"><svg id="play-icon" viewBox="0 0 16 16"><path d="M5.4 2.5A1.3 1.3 0 003.5 3.6v8.8a1.3 1.3 0 001.9 1.1l8.1-4.4a1.3 1.3 0 000-2.2L5.4 2.5z"/></svg></button>
+            <div class="ptl" id="ptl" onclick="seekTL(event)">
+              <div class="ptl-track"><div class="ptl-fill" id="ptl-fill"></div></div>
+              <div id="ptl-marks"></div>
+            </div>
+            <span class="ptl-time" id="ptl-time">0:00 / 0:00</span>
+          </div>
+        </div>
+        <div class="rp-detail" id="rp-detail"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="pad" id="view-dash">
+  <div class="head-row">
+    <div><div class="h-title">Fleet Overview</div><div class="h-sub">Work-zone safety · Week of Jun 24–30, 2026 · day-shift cohort</div></div>
+    <button class="btn-pri" onclick="goTo('queue')">Review Events →</button>
+  </div>
+  <div class="kpi-row" id="kpi-row"></div>
+  <div class="two-col">
+    <div class="card"><div class="card-hdr"><span class="card-title">Crew Risk Distribution</span></div><div class="card-body" id="score-dist"></div></div>
+    <div class="card"><div class="card-hdr"><span class="card-title">Flagged Events — Today</span></div><div class="card-body" id="recent-feed"></div></div>
+  </div>
+  <div style="font-size:14px;font-weight:700;margin-bottom:12px">Crew Scores</div>
+  <div class="crew-grid" id="dash-crews"></div>
+</div>
+
+<!-- CREWS -->
+<div class="pad" id="view-crews">
+  <div class="h-title" style="margin-bottom:4px">Crew Safety Scores</div>
+  <div class="h-sub" style="margin-bottom:16px">Score = Protocol × 50% + Setup × 30% + Completion × 20%　·　Critical −15, Warning −5, Pending −3</div>
+  <div class="crew-grid" id="crews-grid"></div>
+</div>
+
+<!-- SCORE RESULT -->
+<div class="pad" id="view-score"><div id="score-inner"></div></div>
+
+    </div><!-- /content -->
+  </main>
+</div><!-- /app -->
+
+<script>
+// ====================== DATA ======================
+// Real, license-clean work-zone footage (Wikimedia Commons).
+const CLIPS = [
+ {id:0, url:'https://upload.wikimedia.org/wikipedia/commons/f/f1/Wirtgen_W210i_Milling_Machine.webm',
+  ar:1920/1080, site:'Pine St Resurfacing (SR-89)', unit:'Unit 04', crewId:0,
+  credit:'Footage: “Wirtgen W210i Milling Machine”, Dschwen, CC BY-SA 4.0 (Wikimedia Commons)'},
+ {id:1, url:'https://upload.wikimedia.org/wikipedia/commons/b/b9/Zipper_truck.webm',
+  ar:800/450, site:'GG Bridge Barrier Transfer', unit:'Unit 02', crewId:1,
+  credit:'Footage: “Zipper truck”, Pete Forsyth, CC0 (Wikimedia Commons)'},
+ {id:2, url:'https://upload.wikimedia.org/wikipedia/commons/1/1b/Roadwork_without_dustcontrol_hk.webm',
+  ar:1080/1038, site:'Oak Ave Utility Excavation', unit:'Unit 07', crewId:2,
+  credit:'Footage: “Roadwork without dustcontrol hk”, CC BY-SA 4.0 (Wikimedia Commons)'},
+];
+const PTS = {critical:15, warning:5, pending:3};
+// box = {l,t,w,h} as % of the video frame; ts = flagged second; conf = VLM confidence
+const EVENTS = [
+ {id:'a2', clipId:0, phase:'Protocol',  sev:'critical', conf:.86, ts:8,
+  name:'Worker on milling-machine deck — fall exposure, no guardrail',
+  box:{l:57,t:41,w:9,h:20}, label:'FALL EXPOSURE'},
+ {id:'c1', clipId:2, phase:'Protocol',  sev:'critical', conf:.82, ts:3,
+  name:'Excavator breaking pavement — no spotter detected in swing radius',
+  box:{l:22,t:69,w:28,h:17}, label:'NO SPOTTER'},
+ {id:'a1', clipId:0, phase:'Setup',     sev:'warning',  conf:.78, ts:8,
+  name:'No advance-warning sign detected upstream of closure',
+  box:{l:6,t:70,w:15,h:15}, label:'NO ADV. WARNING'},
+ {id:'a3', clipId:0, phase:'Setup',     sev:'warning',  conf:.71, ts:8,
+  name:'Milling machine encroaching open travel lane — low lateral buffer',
+  box:{l:49,t:76,w:24,h:16}, label:'LANE ENCROACH'},
+ {id:'b2', clipId:1, phase:'Completion',sev:'warning',  conf:.64, ts:3.4,
+  name:'Channelizing barrier not fully retracted before lane reopen',
+  box:{l:6,t:54,w:45,h:15}, label:'BARRIER SET'},
+ {id:'b1', clipId:1, phase:'Setup',     sev:'pending',  conf:.55, ts:3.4,
+  name:'Rolling barrier closure — verify traffic-control plan & buffer',
+  box:{l:13,t:21,w:71,h:52}, label:'ROLLING CLOSURE'},
+];
+const CREWS = [
+ {id:0,name:'D. Patel',  unit:'Unit 04',init:'DP',site:'Pine St Resurfacing (SR-89)',setup:72,protocol:74,completion:80},
+ {id:1,name:'M. Torres', unit:'Unit 02',init:'MT',site:'GG Bridge Barrier Transfer',  setup:85,protocol:80,completion:78},
+ {id:2,name:'K. Lee',    unit:'Unit 07',init:'KL',site:'Oak Ave Utility Excavation',  setup:68,protocol:58,completion:74},
+ {id:3,name:'R. Kim',    unit:'Unit 11',init:'RK',site:'Elm St Crack Repair',          setup:90,protocol:87,completion:88},
+ {id:4,name:'J. Morales',unit:'Unit 09',init:'JM',site:'Park Ave Gas Line',            setup:60,protocol:50,completion:65},
+ {id:5,name:'T. Nguyen', unit:'Unit 06',init:'TN',site:'Willow Blvd Bridge',           setup:82,protocol:75,completion:83},
+];
+CREWS.forEach(c=>c.score=wscore(c));
+
+// sort queue: severity then confidence
+const sevOrd={critical:0,warning:1,pending:2};
+EVENTS.sort((a,b)=> (sevOrd[a.sev]-sevOrd[b.sev]) || (b.conf-a.conf));
+
+// ====================== STATE ======================
+const S = { crews:JSON.parse(JSON.stringify(CREWS)), review:{}, selected:null, filter:'all' };
+EVENTS.forEach(e=>S.review[e.id]={status:'new',comment:''});
+const vid=document.getElementById('vid');
+let curClipId=null;
+
+// ====================== HELPERS ======================
+function wscore(c){return Math.round(c.protocol*.5 + c.setup*.3 + c.completion*.2);}
+function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function evById(id){return EVENTS.find(e=>e.id===id);}
+function clipOf(ev){return CLIPS[ev.clipId];}
+function crewById(id){return S.crews.find(c=>c.id===id)||S.crews[0];}
+function sc(v){return v>=85?'sc-g':v>=70?'sc-a':v>=55?'sc-o':'sc-r';}
+function fc(v){return v>=85?'#16A34A':v>=70?'#D97706':v>=55?'#EA580C':'#DC2626';}
+function band(v){return v>=85?'Low Risk':v>=70?'Medium Risk':v>=55?'Elevated Risk':'High Risk';}
+function sevColor(s){return s==='critical'?'#C8212B':s==='warning'?'#D97706':'#6B7280';}
+function newCount(){return Object.values(S.review).filter(r=>r.status==='new').length;}
+function reviewedCount(){return EVENTS.length-newCount();}
+function curEvent(){return S.selected?evById(S.selected):null;}
+
+function updateBadge(){const n=newCount();document.getElementById('q-badge').textContent=n||'';}
+function updateProgress(){
+  const total=EVENTS.length, done=reviewedCount();
+  document.getElementById('q-prog-fill').style.width=(total?Math.round(done/total*100):0)+'%';
+  document.getElementById('q-prog-label').textContent=`${done} / ${total} reviewed`;
+  const crit=EVENTS.filter(e=>e.sev==='critical'&&S.review[e.id].status==='new').length;
+  document.getElementById('q-sub').textContent=`${newCount()} to review · ${crit} critical · sorted by severity`;
+  const ncrit=EVENTS.filter(e=>e.sev==='critical').length;
+  document.getElementById('notif-txt').innerHTML=`<b>${EVENTS.length} new jobsite events</b> · ${ncrit} critical — flagged by the AI Dash Cam at shift end.`;
+}
+
+// ====================== QUEUE LIST ======================
+function getFiltered(){
+  let it=[...EVENTS];
+  if(S.filter==='critical')it=it.filter(e=>e.sev==='critical');
+  else if(S.filter==='warning')it=it.filter(e=>e.sev==='warning');
+  else if(S.filter==='new')it=it.filter(e=>S.review[e.id].status==='new');
+  return it;
+}
+function setFilter(el,f){document.querySelectorAll('.qf').forEach(b=>b.classList.remove('active'));el.classList.add('active');S.filter=f;renderQ();}
+function renderQ(){
+  const items=getFiltered(),wrap=document.getElementById('q-list');
+  if(!items.length){wrap.innerHTML='<div style="text-align:center;padding:28px;color:var(--t3);font-size:12px">No events match this filter</div>';return;}
+  wrap.innerHTML=items.map(e=>{
+    const clip=clipOf(e),rv=S.review[e.id],crew=CREWS[clip.crewId];
+    const cls=S.selected===e.id?'selected':rv.status==='confirmed'?'confirmed':rv.status==='dismissed'?'dismissed':'';
+    const st=rv.status==='confirmed'?'<span class="er-status" style="color:var(--grn)">✓ confirmed</span>':rv.status==='dismissed'?'<span class="er-status" style="color:var(--t3)">✕ dismissed</span>':'';
+    return `<div class="evt-row ${cls}" id="er-${e.id}" onclick="selectEvent('${e.id}')">
+      <div class="er-sev"><div class="er-sev-dot" style="background:${sevColor(e.sev)}"></div></div>
+      <div class="er-body">
+        <div class="er-top"><div class="er-name">${e.name}</div><div class="er-conf">${Math.round(e.conf*100)}%</div></div>
+        <div class="er-meta"><span style="font-weight:600">${crew.name}</span><span>·</span><span>${clip.site}</span></div>
+        <div class="er-tags">
+          <span class="tag sev-${e.sev}">${e.sev}</span>
+          <span class="tag ph-${e.phase}">${e.phase}</span>
+          <span class="tag tag-ai">AI ${st?'':'· flagged'}</span>${st}
+        </div>
+      </div></div>`;
+  }).join('');
+}
+
+// ====================== VIDEO + BOX ======================
+function ensureClip(clip){
+  if(curClipId===clip.id) return;
+  curClipId=clip.id;
+  document.getElementById('vidwrap').classList.remove('err');
+  vid.src=clip.url;
+  vid.load();
+}
+function layoutBox(){
+  const wrap=document.getElementById('vidwrap'), layer=document.getElementById('boxlayer'), ev=curEvent();
+  if(!ev){layer.innerHTML='';return;}
+  const clip=clipOf(ev), W=wrap.clientWidth, H=wrap.clientHeight, ar=clip.ar;
+  let vw,vh,vl,vt;
+  if(W/H>ar){vh=H;vw=H*ar;vl=(W-vw)/2;vt=0;} else {vw=W;vh=W/ar;vl=0;vt=(H-vh)/2;}
+  layer.style.left=vl+'px';layer.style.top=vt+'px';layer.style.width=vw+'px';layer.style.height=vh+'px';
+  const b=ev.box, playing=!vid.paused;
+  layer.innerHTML=`<div class="bbox sev-${ev.sev} ${playing?'playing':''}" style="left:${b.l}%;top:${b.t}%;width:${b.w}%;height:${b.h}%">
+     <span class="bbox-lbl">${ev.label} · ${Math.round(ev.conf*100)}%</span></div>`;
+  // HUD aligned to video rect
+  const hud=document.getElementById('hud');
+  hud.style.left=vl+'px';hud.style.top=vt+'px';hud.style.width=vw+'px';hud.style.height=vh+'px';
+  hud.innerHTML=`<div class="hud-tl"><span class="rec-dot"></span> REC · ${clip.unit}</div>
+    <div class="hud-tr">AI ASSIST</div>
+    <div class="hud-bl">${clip.site} · GPS 34.05°N 118.24°W</div>`;
+}
+function renderMarks(){
+  const ev=curEvent(); if(!ev||!vid.duration)return;
+  document.getElementById('ptl-marks').innerHTML=
+    `<div class="ptl-mark ${ev.sev}" style="left:${(ev.ts/vid.duration)*100}%"></div>`;
+}
+function updateTL(){
+  const d=vid.duration||0,t=vid.currentTime||0;
+  document.getElementById('ptl-fill').style.width=(d?(t/d)*100:0)+'%';
+  document.getElementById('ptl-time').textContent=fmt(t)+' / '+fmt(d);
+}
+function togglePlay(){ if(vid.paused){vid.play().catch(()=>{});} else {vid.pause();} }
+function seekTL(e){
+  const r=document.getElementById('ptl').getBoundingClientRect();
+  if(vid.duration)vid.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*vid.duration;
+}
+vid.addEventListener('loadedmetadata',()=>{const ev=curEvent();if(ev){try{vid.currentTime=ev.ts;}catch(_){}}renderMarks();layoutBox();updateTL();});
+vid.addEventListener('seeked',()=>{layoutBox();updateTL();});
+vid.addEventListener('timeupdate',updateTL);
+vid.addEventListener('play',()=>{setPlayIcon(true);layoutBox();});
+vid.addEventListener('pause',()=>{setPlayIcon(false);layoutBox();});
+vid.addEventListener('error',()=>{document.getElementById('vidwrap').classList.add('err');});
+function setPlayIcon(playing){
+  document.getElementById('play-icon').innerHTML = playing
+    ? '<rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/>'
+    : '<path d="M5.4 2.5A1.3 1.3 0 003.5 3.6v8.8a1.3 1.3 0 001.9 1.1l8.1-4.4a1.3 1.3 0 000-2.2L5.4 2.5z"/>';
+}
+
+// ====================== SELECT + DETAIL ======================
+function selectEvent(id){
+  S.selected=id;
+  document.querySelectorAll('.evt-row').forEach(r=>r.classList.remove('selected'));
+  const row=document.getElementById('er-'+id); if(row){row.classList.add('selected');row.scrollIntoView({block:'nearest'});}
+  document.getElementById('rp-empty').style.display='none';
+  document.getElementById('rp-content').style.display='flex';
+  const ev=evById(id),clip=clipOf(ev);
+  if(curClipId===clip.id){ try{vid.currentTime=ev.ts;}catch(_){ } renderMarks(); layoutBox(); }
+  else { ensureClip(clip); }
+  renderDetail();
+}
+function renderDetail(){
+  const ev=curEvent(),clip=clipOf(ev),r=S.review[ev.id],crew=CREWS[clip.crewId];
+  const pts=PTS[ev.sev];
+  let action;
+  if(r.status==='new'){
+    action=`<div class="review-form">
+      <div class="rf-lbl">Reviewer note (optional — shared with crew supervisor)</div>
+      <textarea class="comment-area" id="cmt" placeholder="Add a note…">${r.comment||''}</textarea>
+      <div class="rf-actions">
+        <button class="rfbtn confirm" onclick="doReview('${ev.id}','confirmed')">✓ Confirm violation</button>
+        <button class="rfbtn dismiss" onclick="doReview('${ev.id}','dismissed')">✕ Dismiss</button>
+      </div>
+      <div class="flywheel">↻ Your decision labels a training example for the on-device model</div>
+    </div>`;
+  } else {
+    const ok=r.status==='confirmed';
+    action=`<div class="reviewed-state ${ok?'rs-confirmed':'rs-dismissed'}">
+      <div class="rs-lbl" style="color:${ok?'#15803D':'#9CA3AF'}">${ok?'✓ Confirmed violation':'✕ Dismissed'}</div>
+      ${r.comment?`<div class="rs-comment-lbl">Your note</div><div class="rs-comment">"${r.comment}"</div>`:''}
+      ${ok?`<div style="font-size:11px;color:var(--t2);margin-top:5px">Logged to ${crew.name} · supervisor notified · score updated</div>`:''}
+      <button class="rs-undo" onclick="undoReview('${ev.id}')">Undo decision</button>
+    </div>`;
+  }
+  const next=getFiltered().find(e=>e.id!==ev.id && S.review[e.id].status==='new');
+  document.getElementById('rp-detail').innerHTML=`
+    <div class="card-evt">
+      <div class="ce-name">${ev.name}</div>
+      <div class="ce-tags">
+        <span class="tag sev-${ev.sev}">${ev.sev}</span>
+        <span class="tag ph-${ev.phase}">${ev.phase}</span>
+        <span style="font-size:10px;color:var(--t2)">@ ${fmt(ev.ts)} · <span style="color:var(--b);cursor:pointer" onclick="vid.currentTime=${ev.ts}">jump to moment ↗</span></span>
+      </div>
+      <div class="ai-line">
+        <span class="ai-conf">AI ${Math.round(ev.conf*100)}%</span>
+        <div class="ai-bar"><div class="ai-bar-fill" style="width:${Math.round(ev.conf*100)}%"></div></div>
+        <span class="ai-note">VLM region · approximate</span>
+      </div>
+      <div class="rd-grid">
+        <div class="rd-field"><div class="rd-field-lbl">Crew</div><div class="rd-field-val">${crew.name} · ${clip.unit}</div></div>
+        <div class="rd-field"><div class="rd-field-lbl">Site</div><div class="rd-field-val">${clip.site}</div></div>
+        <div class="rd-field"><div class="rd-field-lbl">Phase</div><div class="rd-field-val">${ev.phase}</div></div>
+        <div class="rd-field" style="background:#FFF0ED"><div class="rd-pts ${ev.sev==='critical'?'sc-r':ev.sev==='warning'?'sc-a':'sc-o'}">−${pts}</div><div class="rd-pts-lbl">pts if confirmed</div></div>
+      </div>
+      <div style="font-size:10px;color:var(--t3)">${clip.credit}</div>
+    </div>
+    ${action}
+    <button class="next-btn" onclick="${next?`selectEvent('${next.id}')`:'finishReview()'}" ${!next&&r.status==='new'?'disabled':''}>
+      ${next?'Next event →':'All events reviewed — Apply scores'}
+    </button>`;
+}
+function doReview(id,act){
+  const c=document.getElementById('cmt');
+  S.review[id]={status:act,comment:c?c.value.trim():''};
+  updateBadge();updateProgress();renderQ();renderDetail();
+}
+function undoReview(id){S.review[id]={status:'new',comment:S.review[id].comment||''};updateBadge();updateProgress();renderQ();renderDetail();}
+function finishReview(){applyScores();goTo('score');}
+
+// ====================== SCORES ======================
+function applyScores(){
+  S.crews=JSON.parse(JSON.stringify(CREWS));
+  EVENTS.filter(e=>S.review[e.id].status==='confirmed').forEach(e=>{
+    const clip=clipOf(e),crew=S.crews.find(c=>c.id===clip.crewId);if(!crew)return;
+    const k=e.phase.toLowerCase();crew[k]=Math.max(0,crew[k]-PTS[e.sev]);
+    crew.score=wscore(crew);
+  });
+}
+function buildScore(){
+  const conf=EVENTS.filter(e=>S.review[e.id].status==='confirmed').length;
+  const dis=EVENTS.filter(e=>S.review[e.id].status==='dismissed').length;
+  const touched=new Set(EVENTS.filter(e=>S.review[e.id].status==='confirmed').map(e=>clipOf(e).crewId));
+  document.getElementById('score-inner').innerHTML=`
+    <div class="done-header"><div style="font-size:26px">✅</div>
+      <div><h2>Review complete</h2><p>${conf} confirmed · ${dis} dismissed · ${touched.size} crew score(s) updated · supervisors notified</p></div></div>
+    ${S.crews.filter(c=>touched.has(c.id)).map(c=>{
+      const o=CREWS.find(x=>x.id===c.id),d=c.score-o.score;
+      return `<div class="score-card">
+        <div class="sc-top"><div class="av">${c.init}</div>
+          <div><div style="font-size:13px;font-weight:700">${c.name}</div><div style="font-size:10px;color:var(--t2)">${c.unit} · ${c.site}</div></div>
+          <div class="sc-nums"><div style="text-align:center"><div class="sc-before">${o.score}</div><div style="font-size:9px;color:#D1D5DB;font-weight:600;text-transform:uppercase">Before</div></div>
+            <div class="sc-arrow">→</div>
+            <div style="text-align:center"><div class="sc-after ${sc(c.score)}">${c.score}</div><div style="font-size:9px;font-weight:600;text-transform:uppercase;color:${fc(c.score)}">${band(c.score)}</div></div></div></div>
+        <div class="sc-sub-grid">${['protocol','setup','completion'].map(p=>`<div class="sc-sub">
+          <div class="sc-sub-lbl">${p}</div><div class="sc-sub-val ${sc(c[p])}">${c[p]}</div>
+          <div class="sc-sub-bar"><div class="sc-sub-fill" style="width:${c[p]}%;background:${fc(c[p])}"></div></div>
+          <div class="sc-sub-wt">${p==='protocol'?'50%':p==='setup'?'30%':'20%'} weight</div></div>`).join('')}</div>
+        <div class="formula">${c.name}: (${c.protocol}×0.50) + (${c.setup}×0.30) + (${c.completion}×0.20) = <strong>${c.score}</strong>${d!==0?`  (${d>0?'+':''}${d} vs prior)`:''}</div>
+      </div>`;}).join('') || '<div class="card"><div class="card-body" style="color:var(--t2)">No violations confirmed — no score changes.</div></div>'}
+    <div class="sv-actions"><button class="sv-sec" onclick="goTo('queue')">← Back to queue</button><button class="sv-pri" onclick="goTo('dash')">View dashboard →</button></div>`;
+}
+
+// ====================== DASHBOARD / CREWS ======================
+function renderDash(){
+  const crit=EVENTS.filter(e=>e.sev==='critical').length;
+  const avg=Math.round(S.crews.reduce((s,c)=>s+c.score,0)/S.crews.length);
+  const risk=S.crews.filter(c=>c.score<70).length;
+  document.getElementById('kpi-row').innerHTML=[
+    {l:'Events Today',v:EVENTS.length,d:`${crit} critical`,c:'dn'},
+    {l:'Crews at Risk',v:risk,d:risk?'Score below 70':'All above 70',c:risk?'dn':'up'},
+    {l:'Fleet Avg Score',v:avg,d:band(avg),c:avg>=70?'up':'dn'},
+    {l:'To Review',v:newCount(),d:'Needs ops-manager action',c:newCount()?'dn':'up'},
+  ].map(k=>`<div class="kpi"><div class="kpi-lbl">${k.l}</div><div class="kpi-val">${k.v}</div><div class="kpi-delta ${k.c}">${k.d}</div></div>`).join('');
+  const dist=[{l:'Low Risk',c:'#16A34A',f:c=>c.score>=85},{l:'Medium',c:'#D97706',f:c=>c.score>=70&&c.score<85},{l:'Elevated',c:'#EA580C',f:c=>c.score>=55&&c.score<70},{l:'High Risk',c:'#DC2626',f:c=>c.score<55}];
+  document.getElementById('score-dist').innerHTML=dist.map(d=>{const n=S.crews.filter(d.f).length,p=Math.round(n/S.crews.length*100);
+    return `<div class="sdr"><span class="sdr-lbl" style="color:${d.c}">${d.l}</span><div class="sdr-bg"><div class="sdr-fill" style="width:${p}%;background:${d.c}"></div></div><span class="sdr-n" style="color:${d.c}">${n}</span></div>`;}).join('');
+  document.getElementById('recent-feed').innerHTML=EVENTS.map(e=>{const clip=clipOf(e);
+    return `<div class="feed-row"><div class="feed-dot" style="background:${sevColor(e.sev)}"></div>
+      <div class="feed-body"><div class="feed-name">${e.name}</div><div class="feed-meta">${CREWS[clip.crewId].name} · ${clip.site} · AI ${Math.round(e.conf*100)}%</div></div>
+      <span class="tag sev-${e.sev}">${e.sev}</span></div>`;}).join('');
+  document.getElementById('dash-crews').innerHTML=S.crews.map(crewCard).join('');
+}
+function crewCard(c){
+  return `<div class="crew-card" onclick="goTo('crews')">
+    <div class="crew-top"><div class="av">${c.init}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:700">${c.name}</div><div style="font-size:10px;color:var(--t3)">${c.unit}</div></div>
+      <div class="crew-score ${sc(c.score)}">${c.score}</div></div>
+    <div class="crew-bars">${['protocol','setup','completion'].map(p=>`<div><div class="bar-lbl">${p}</div><div class="bar-val ${sc(c[p])}">${c[p]}</div><div class="bar-bg"><div class="bar-fill" style="width:${c[p]}%;background:${fc(c[p])}"></div></div></div>`).join('')}</div>
+    <div class="crew-site">${c.site}</div></div>`;
+}
+
+// ====================== NAV ======================
+function goTo(name){
+  if(name!=='queue')vid.pause();
+  const TB={queue:'Safety Inbox',dash:'Fleet Overview',crews:'Crews',score:'Review Summary'};
+  const tb=document.getElementById('tb-title'); if(tb)tb.textContent=TB[name]||'';
+  document.querySelectorAll('.view,.pad').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  if(name==='queue'){document.getElementById('view-queue').classList.add('active');document.getElementById('nav-queue').classList.add('active');setTimeout(layoutBox,40);}
+  else if(name==='dash'){document.getElementById('view-dash').classList.add('active');document.getElementById('nav-dash').classList.add('active');renderDash();}
+  else if(name==='crews'){document.getElementById('view-crews').classList.add('active');document.getElementById('nav-crews').classList.add('active');document.getElementById('crews-grid').innerHTML=S.crews.map(crewCard).join('');}
+  else if(name==='score'){document.getElementById('view-score').classList.add('active');buildScore();}
+}
+window.addEventListener('resize',()=>{if(document.getElementById('view-queue').classList.contains('active'))layoutBox();});
+
+// ====================== INIT ======================
+updateBadge();updateProgress();renderQ();goTo('queue');
+selectEvent(EVENTS[0].id);
+</script>
+</body>
+</html>
