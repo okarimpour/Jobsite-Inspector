@@ -305,9 +305,53 @@ body{font-family:var(--font);background:var(--bg);color:var(--t1);height:100vh;o
 .bbox.sev-critical{border-color:#E11900;color:#E11900}
 .bbox.sev-critical .bbox-lbl{background:#C0392B}
 .hud-tr{background:rgba(3,105,234,.92)}
+
+/* ---- login / landing ---- */
+.app{display:none}
+body.authed .app{display:flex}
+#login{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(1100px 460px at 50% -8%,#EAF1FE,#F7F9FA 62%);font-family:var(--font);color:var(--n)}
+body.authed #login{display:none}
+.login-top{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;letter-spacing:-.3px}
+.login-top .owl{width:28px;height:28px}
+.login-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:30px 30px 24px;width:362px;max-width:90vw;box-shadow:0 4px 22px rgba(0,38,62,.08);text-align:center}
+.login-product{font-size:19px;font-weight:700;color:var(--n);margin-bottom:4px}
+.login-sub{font-size:12px;color:var(--t2);margin-bottom:22px}
+.login-field{display:block;text-align:left;margin-bottom:12px}
+.login-field span{display:block;font-size:11px;font-weight:600;color:var(--t2);margin-bottom:5px}
+.login-field input{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font);background:#F9FAFB;color:var(--t3)}
+.login-btn{width:100%;margin-top:8px;padding:12px;background:var(--b);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer;transition:.15s}
+.login-btn:hover{background:#0257C4}
+.login-sso{margin-top:14px;font-size:12px}
+.login-sso a{color:var(--b);font-weight:600;text-decoration:none}
+.login-sso a:hover{text-decoration:underline}
+.login-demo{margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:11px;color:var(--t3)}
+.login-foot{font-size:11px;color:var(--t3)}
+/* topbar account + sign out */
+.tb-right{display:flex;align-items:center;gap:12px}
+.tb-avatar{width:26px;height:26px;border-radius:50%;background:var(--n);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.signout{background:none;border:none;color:var(--b);font:600 11px/1 var(--font);cursor:pointer;padding:0;margin-top:6px}
+.signout:hover{text-decoration:underline}
 </style>
 </head>
 <body>
+
+<!-- LOGIN / LANDING -->
+<div id="login">
+  <div class="login-top">
+    <svg class="owl" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#00263E"/><circle cx="8.6" cy="10.5" r="3" fill="#fff"/><circle cx="15.4" cy="10.5" r="3" fill="#fff"/><circle cx="8.6" cy="10.7" r="1.3" fill="#00263E"/><circle cx="15.4" cy="10.7" r="1.3" fill="#00263E"/></svg>
+    <span>samsara</span>
+  </div>
+  <div class="login-card">
+    <div class="login-product">Jobsite Inspector</div>
+    <div class="login-sub">Work-zone safety review · VLM-assisted</div>
+    <label class="login-field"><span>Work email</span><input type="email" placeholder="you@company.com" disabled></label>
+    <label class="login-field"><span>Password</span><input type="password" placeholder="••••••••" disabled></label>
+    <button class="login-btn" onclick="enterApp()">Continue as guest</button>
+    <div class="login-sso"><a href="#" onclick="enterApp();return false">Sign in with SSO</a></div>
+    <div class="login-demo">Guest demo — no credentials required</div>
+  </div>
+  <div class="login-foot">MVP prototype · sample data &amp; Wikimedia Commons footage</div>
+</div>
 
 <div class="app">
   <aside class="sidebar">
@@ -326,12 +370,12 @@ body{font-family:var(--font);background:var(--bg);color:var(--t1);height:100vh;o
         <svg class="ni" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.6" cy="5" r="2.4"/><circle cx="11" cy="5.6" r="2"/><path d="M1.4 13c0-2.1 1.9-3.3 4.2-3.3S9.8 10.9 9.8 13zM10.2 9.9c1.9.1 4 1.1 4 3.1h-3.1c0-1.2-.4-2.3-1.2-3.1z"/></svg>
         Crews</button>
     </nav>
-    <div class="side-foot">Jobsite Inspector<br><span style="opacity:.7">MVP · VLM-assisted</span></div>
+    <div class="side-foot">Signed in as <b>Guest</b> · Ops Manager<br><button class="signout" onclick="logout()">Sign out</button></div>
   </aside>
   <main class="main">
     <header class="topbar">
       <div class="tb-title" id="tb-title">Safety Inbox</div>
-      <div class="tb-right">Day-shift cohort · Tue, Jun 30, 2026</div>
+      <div class="tb-right"><span>Day-shift cohort · Tue, Jun 30, 2026</span><span class="tb-avatar" title="Guest reviewer">G</span></div>
     </header>
     <div class="content">
 
@@ -726,9 +770,20 @@ function goTo(name){
 }
 window.addEventListener('resize',()=>{if(document.getElementById('view-queue').classList.contains('active'))layoutBox();});
 
+// ====================== AUTH ======================
+function enterApp(){
+  document.body.classList.add('authed');
+  goTo('queue');
+  selectEvent(EVENTS[0].id);
+  setTimeout(layoutBox,60);
+}
+function logout(){
+  try{vid.pause();}catch(e){}
+  document.body.classList.remove('authed');
+}
+
 // ====================== INIT ======================
 updateBadge();updateProgress();renderQ();goTo('queue');
-selectEvent(EVENTS[0].id);
 </script>
 </body>
 </html>
